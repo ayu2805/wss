@@ -17,30 +17,13 @@ else {
     Rename-Computer -NewName $newComputerName -Force -ErrorAction SilentlyContinue
 }
 
-# Function to add custom functions to the PowerShell profile
-function Add-ProfileFunction {
-    param(
-        [Parameter(Mandatory)]
-        [string]$FunctionCode,
-        
-        [Parameter(Mandatory)]
-        [string]$FunctionName
-    )
-
-    if (-not (Test-Path -LiteralPath $PROFILE)) {
-        New-Item -Path $PROFILE -ItemType File -Force | Out-Null
-    }
-
-    if (-not (Get-Content -LiteralPath $PROFILE | Select-String -Pattern "function $FunctionName")) {
-        Add-Content -LiteralPath $PROFILE -Value $FunctionCode
-        Write-Host "$FunctionName function added to profile."
-    }
-    else {
-        Write-Host "$FunctionName function already exists in profile."
-    }
+if (-not (Test-Path -LiteralPath $PROFILE)) {
+    New-Item -Path $PROFILE -ItemType File -Force | Out-Null
 }
 
-Add-ProfileFunction -FunctionName "Clear-PSHistory" -FunctionCode @'
+@'
+Remove-Item Alias:curl -ErrorAction SilentlyContinue
+
 function Clear-PSHistory {
     $historyPath = (Get-PSReadLineOption).HistorySavePath
 
@@ -52,9 +35,7 @@ function Clear-PSHistory {
         Write-Host "No history file found at $historyPath."
     }
 }
-'@
 
-Add-ProfileFunction -FunctionName "Grant-UserAccess" -FunctionCode @'
 function Grant-UserAccess {
     param (
         [Parameter(Mandatory = $true)]
@@ -89,11 +70,11 @@ function Grant-UserAccess {
             Set-Acl -LiteralPath $path -AclObject $fileAcl -ErrorAction Stop
         }
         catch {
-            Write-Error "Could not update "$path": $_"
+            Write-Error "Could not update '$path': $_"
         }
     }
 }
-'@
+'@ | Set-Content -LiteralPath $PROFILE
 
 . $PROFILE
 
